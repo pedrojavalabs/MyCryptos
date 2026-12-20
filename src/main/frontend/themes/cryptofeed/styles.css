@@ -108,7 +108,7 @@ body {
 .pair { display: flex; align-items: center; }
 .pair .base { font-weight: 600; }
 .coin {
-  --coin-size: 22px; /* keep in sync with DashboardView.COIN_ICON_PX */
+  --coin-size: 22px; /* keep in sync with CoinIcon.SIZE_PX */
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -203,6 +203,61 @@ body {
 .kv-label { color: var(--lumo-tertiary-text-color); font-size: var(--lumo-font-size-xs); }
 .kv-value { font-variant-numeric: tabular-nums; }
 
+/* ---------- tabs ---------- */
+.main-tabs { flex-shrink: 0; margin-top: calc(-1 * var(--lumo-space-s)); }
+.tab-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-m);
+}
+.tab-content[hidden] { display: none !important; }
+
+/* ---------- portfolio ---------- */
+.portfolio-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--cf-panel);
+  border: 1px solid var(--cf-border);
+  border-radius: var(--lumo-border-radius-l);
+  overflow: hidden;
+}
+.portfolio-form {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--lumo-space-m);
+  padding: var(--lumo-space-s) var(--lumo-space-m) var(--lumo-space-m);
+  border-bottom: 1px solid var(--cf-border);
+}
+.portfolio-form vaadin-combo-box { width: 160px; }
+.portfolio-form vaadin-big-decimal-field { width: 360px; }
+.portfolio-empty { padding: var(--lumo-space-xl); text-align: center; color: var(--lumo-tertiary-text-color); }
+.alloc { position: relative; display: flex; align-items: center; height: 22px; font-variant-numeric: tabular-nums; }
+.alloc-bar {
+  position: absolute;
+  left: 0;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 3px;
+  background: rgba(76, 141, 255, 0.22);
+}
+.alloc span { position: relative; padding-left: 6px; font-size: var(--lumo-font-size-s); }
+.row-actions { display: flex; gap: var(--lumo-space-xs); }
+.portfolio-signin {
+  margin: auto;
+  max-width: 420px;
+  text-align: center;
+  background: var(--cf-panel);
+  border: 1px solid var(--cf-border);
+  border-radius: var(--lumo-border-radius-l);
+  padding: var(--lumo-space-l);
+}
+.portfolio-signin h2 { margin-top: 0; }
+
 /* ---------- footer ---------- */
 .footer {
   flex-shrink: 0;
@@ -261,3 +316,5 @@ body {
 .auth-form h2 { margin: var(--lumo-space-m) 0 0; font-size: var(--lumo-font-size-xl); }
 .auth-form vaadin-button { margin-top: var(--lumo-space-m); }
 .auth-error { color: var(--lumo-error-text-color); font-size: var(--lumo-font-size-s); min-height: 1.2em; }
+.account { display: flex; align-items: center; gap: var(--lumo-space-s); }
+.auth-links { display: flex; flex-direction: column; align-items: center; gap: var(--lumo-space-xs); font-size: var(--lumo-font-size-s); }

@@ -58,10 +58,20 @@ The app connects to PostgreSQL via Spring Data JPA. Set these as environment var
 
 The schema is managed by Flyway (`src/main/resources/db/migration`). Hibernate only validates it, so a schema change means adding a new `V<n>__description.sql` file.
 
+### Portfolio
+
+The dashboard has two tabs: **Market** (the live feed) and **Portfolio**. Signed-in users record how much of each coin they own (table `holding`, one row per user and asset). The tab shows, at live prices:
+
+- the **total balance** in USDT, the **24h change** in value and percent (each pair's open price 24h ago × the quantity), the number of assets and the largest holding
+- a grid per asset with quantity, price, value, 24h change and share of the balance, plus edit and remove actions
+
+You can hold any base asset of a tracked `…USDT` pair. Anonymous visitors see a sign-in prompt on this tab.
+
 ### Users and sign-in
 
-- Every page except `/login`, `/register`, the coin icons, the logo and `/actuator/health` requires sign-in. New users register at `/register` with the `USER` role.
+- The live feed (`/`) is public, and signing in is optional. The header shows **Sign in** for visitors and the username plus **Sign out** for signed-in users. After sign-in (and sign-out) you land on the feed. New users register at `/register` with the `USER` role.
 - Passwords are stored as BCrypt hashes in the `app_user` table.
+- At startup an `ADMIN` account is created if it doesn't exist yet: `admin` / `admin@mail.com` / `password`, overridable with `ADMIN_USERNAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. An existing account is never changed, so a password you set later is kept. **Set `ADMIN_PASSWORD` on any public deployment.**
 - Sign-in is stateless: Spring Security plus Vaadin issue a signed JWT (HS256) in a pair of cookies, valid for **7 days** (`SecurityConfig.TOKEN_VALIDITY`). Logins survive restarts and redeploys.
 - `JWT_SECRET` (required) is the base64 signing key, at least 32 random bytes (`openssl rand -base64 32`). Set it in `.env` locally and as an environment variable on Render. Anyone who has it can forge a login, and changing it signs everyone out.
 

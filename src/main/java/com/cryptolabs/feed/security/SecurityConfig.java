@@ -45,7 +45,9 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/coins/**", "/images/**", "/actuator/health").permitAll());
 
-        http.with(VaadinSecurityConfigurer.vaadin(), vaadin -> vaadin.loginView(LoginView.class));
+        // After sign-in Vaadin returns to the page that asked for it, or else to "/" (the live
+        // feed). Sign-out also lands on the feed, which is public.
+        http.with(VaadinSecurityConfigurer.vaadin(), vaadin -> vaadin.loginView(LoginView.class, "/"));
 
         VaadinStatelessSecurityConfigurer.apply(http, jwt -> jwt
                 .withSecretKey().secretKey(jwtKey).algorithm(MacAlgorithm.HS256).and()

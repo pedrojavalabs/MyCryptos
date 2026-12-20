@@ -10,6 +10,7 @@ import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
+import com.vaadin.flow.spring.security.AuthenticationContext;
 
 @Route("login")
 @PageTitle("Sign in · My Cryptos")
@@ -17,8 +18,10 @@ import com.vaadin.flow.server.auth.AnonymousAllowed;
 public class LoginView extends Div implements BeforeEnterObserver {
 
     private final LoginForm form = new LoginForm();
+    private final AuthenticationContext auth;
 
-    public LoginView() {
+    public LoginView(AuthenticationContext auth) {
+        this.auth = auth;
         addClassName("auth-page");
 
         LoginI18n i18n = LoginI18n.createDefault();
@@ -30,13 +33,20 @@ public class LoginView extends Div implements BeforeEnterObserver {
         form.setForgotPasswordButtonVisible(false);
 
         Anchor register = new Anchor("register", "Create an account");
-        Div card = new Div(new H1("My Cryptos"), form, register);
+        Anchor back = new Anchor("", "Back to the live feed");
+        Div links = new Div(register, back);
+        links.addClassName("auth-links");
+        Div card = new Div(new H1("My Cryptos"), form, links);
         card.addClassName("auth-card");
         add(card);
     }
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
+        if (auth.isAuthenticated()) {
+            event.forwardTo(DashboardView.class); // already signed in: go to the feed
+            return;
+        }
         form.setError(event.getLocation().getQueryParameters().getParameters().containsKey("error"));
     }
 }

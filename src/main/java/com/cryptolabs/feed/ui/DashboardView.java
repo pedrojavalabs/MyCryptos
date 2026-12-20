@@ -3,6 +3,7 @@ package com.cryptolabs.feed.ui;
 import com.cryptolabs.feed.market.MarketUpdate;
 import com.cryptolabs.feed.market.Ticker;
 import com.cryptolabs.feed.market.TickerService;
+import com.cryptolabs.feed.portfolio.PortfolioService;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.UI;
@@ -19,6 +20,8 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.provider.ListDataProvider;
 import com.vaadin.flow.data.renderer.LitRenderer;
@@ -28,7 +31,7 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.spring.security.AuthenticationContext;
-import jakarta.annotation.security.PermitAll;
+import com.vaadin.flow.server.auth.AnonymousAllowed;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -39,15 +42,13 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Route("")
-@PermitAll
+@AnonymousAllowed // the live feed is the public landing page; signing in is optional
 @PageTitle("Live Crypto Feed · My Cryptos")
 public class DashboardView extends Div {
 
     private static final String FAVORITES_KEY = "cryptofeed.favorites";
     private static final String SPLIT_KEY = "cryptofeed.splitPosition";
     private static final double DEFAULT_SPLIT = 70;
-    /** Coin icon size in the grid; keep in sync with .coin in styles.css. */
-    static final int COIN_ICON_PX = 22;
     private static final DateTimeFormatter TIME =
             DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
 
@@ -68,15 +69,25 @@ public class DashboardView extends Div {
     private final TextField search = new TextField();
     private final Checkbox watchlistOnly = new Checkbox("Watchlist only");
 
+    private final Div marketTab = new Div();
+    private final PortfolioPanel portfolio;
+
     private Runnable unsubscribe;
     private boolean autoSelected;
 
-    public DashboardView(TickerService service, AuthenticationContext auth) {
+    public DashboardView(TickerService service, AuthenticationContext auth, PortfolioService portfolioService) {
         this.service = service;
         this.auth = auth;
+        this.portfolio = new PortfolioPanel(portfolioService, auth.getPrincipalName(),
+                () -> getUI().ifPresent(ui -> ui.navigate(LoginView.class)));
         addClassName("dashboard");
 
-        add(buildHeader(), buildStats(), buildBody(), buildFooter());
+        marketTab.addClassName("tab-content");
+        marketTab.add(buildStats(), buildBody());
+        portfolio.addClassName("tab-content");
+        portfolio.setVisible(false);
+
+        add(buildHeader(), buildTabs(), marketTab, portfolio, buildFooter());
         configureGrid();
     }
 
@@ -92,17 +103,25 @@ public class DashboardView extends Div {
         brand.addClassName("brand");
 
         lastUpdate.addClassName("last-update");
-        Span user = new Span(VaadinIcon.USER.create(), new Span(auth.getPrincipalName().orElse("")));
-        user.addClassName("user-name");
-        Button logout = new Button("Sign out", VaadinIcon.SIGN_OUT.create(), e -> auth.logout());
-        logout.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
-
-        Div right = new Div(lastUpdate, status, user, logout);
+        Div right = new Div(lastUpdate, status, buildAccount());
         right.addClassName("header-right");
 
         Div header = new Div(brand, right);
         header.addClassName("header");
         return header;
+    }
+
+    private Tabs buildTabs() {
+        Tab market = new Tab(VaadinIcon.LINE_CHART.create(), new Span("Market"));
+        Tab portfolioTab = new Tab(VaadinIcon.WALLET.create(), new Span("Portfolio"));
+        Tabs tabs = new Tabs(market, portfolioTab);
+        tabs.addClassName("main-tabs");
+        tabs.addSelectedChangeListener(e -> {
+            boolean showPortfolio = e.getSelectedTab() == portfolioTab;
+            marketTab.setVisible(!showPortfolio);
+            portfolio.setVisible(showPortfolio);
+        });
+        return tabs;
     }
 
     private Div buildFooter() {
@@ -114,6 +133,25 @@ public class DashboardView extends Div {
         Div footer = new Div(label, logo);
         footer.addClassName("footer");
         return footer;
+    }
+
+    /** Username and "Sign out" when signed in, otherwise a "Sign in" button. */
+    private Div buildAccount() {
+        Div account = new Div();
+        account.addClassName("account");
+        auth.getPrincipalName().ifPresentOrElse(name -> {
+            Span user = new Span(VaadinIcon.USER.create(), new Span(name));
+            user.addClassName("user-name");
+            Button logout = new Button("Sign out", VaadinIcon.SIGN_OUT.create(), e -> auth.logout());
+            logout.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
+            account.add(user, logout);
+        }, () -> {
+            Button login = new Button("Sign in", VaadinIcon.SIGN_IN.create(),
+                    e -> e.getSource().getUI().ifPresent(ui -> ui.navigate(LoginView.class)));
+            login.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
+            account.add(login);
+        });
+        return account;
     }
 
     private Div buildStats() {
@@ -164,21 +202,8 @@ public class DashboardView extends Div {
                         .withFunction("toggle", this::toggleFavorite))
                 .setWidth("52px").setFlexGrow(0);
 
-        // Coin icons are bundled under META-INF/resources/coins/<base>.png. The layout is set inline
-        // as well as in styles.css, so the icon is sized and centred even before the theme loads.
-        // The letter badge is hidden until the image fails to load. The grid reuses row elements
-        // while scrolling, so onload/onerror swap them back and forth on every src change.
-        String px = COIN_ICON_PX + "px";
         grid.addColumn(LitRenderer.<MarketRow>of(
-                        "<div class='pair' style='display:flex;align-items:center'>"
-                                + "<span class='coin' style='display:inline-flex;align-items:center;justify-content:center;"
-                                + "flex:0 0 " + px + ";width:" + px + ";height:" + px + ";margin-right:var(--lumo-space-s,8px)'>"
-                                + "<img src='coins/${item.icon}.png' alt='' width='" + COIN_ICON_PX + "' height='" + COIN_ICON_PX + "'"
-                                + " style='display:block;width:" + px + ";height:" + px + ";border-radius:50%;object-fit:contain'"
-                                + " onerror=\"this.style.display='none';this.nextElementSibling.style.display='flex'\""
-                                + " onload=\"this.style.display='block';this.nextElementSibling.style.display='none'\">"
-                                + "<span class='coin-fallback' style='display:none;width:" + px + ";height:" + px + "'>"
-                                + "${item.initial}</span></span>"
+                        "<div class='pair' style='display:flex;align-items:center'>" + CoinIcon.template()
                                 + "<span class='base'>${item.base}</span>"
                                 + "<span class='quote'>/${item.quote}</span></div>")
                         .withProperty("initial", r -> r.base().substring(0, 1))
@@ -264,6 +289,7 @@ public class DashboardView extends Div {
                 : "Last tick " + TIME.format(update.lastTickAt()));
 
         updateStats();
+        portfolio.update(update);
 
         if (!autoSelected && !rows.isEmpty()) {
             autoSelected = true;
