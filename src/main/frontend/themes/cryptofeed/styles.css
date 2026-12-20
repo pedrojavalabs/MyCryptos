@@ -247,6 +247,9 @@ body {
 }
 .alloc span { position: relative; padding-left: 6px; font-size: var(--lumo-font-size-s); }
 .row-actions { display: flex; gap: var(--lumo-space-xs); }
+.row-actions vaadin-button { margin: 0; min-width: 56px; }
+.trade-body { display: flex; flex-direction: column; gap: var(--lumo-space-xs); width: 300px; max-width: 80vw; }
+.trade-estimate { min-height: 1.4em; font-variant-numeric: tabular-nums; color: var(--lumo-secondary-text-color); }
 .portfolio-signin {
   margin: auto;
   max-width: 420px;

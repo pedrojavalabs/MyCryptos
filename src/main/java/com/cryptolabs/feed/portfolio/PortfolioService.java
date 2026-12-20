@@ -6,8 +6,10 @@ import com.cryptolabs.feed.user.UserRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,29 +48,73 @@ public class PortfolioService {
         return holdings.findByUserIdOrderByAsset(userId(username));
     }
 
-    /** Sets how much of {@code asset} the user owns, adding the holding if it is new. */
+    /** Adds {@code quantity} of {@code asset} to the user's holding, creating it if needed. */
     @Transactional
-    public Holding setQuantity(String username, String asset, BigDecimal quantity) {
-        String code = asset == null ? "" : asset.trim().toUpperCase(Locale.ROOT);
+    public Holding buy(String username, String asset, BigDecimal quantity) {
+        String code = assetCode(asset);
         if (!assets.contains(code)) {
             throw new PortfolioException("Choose one of the tracked assets");
         }
+        checkQuantity(quantity);
+        Long userId = userId(username);
+        Optional<Holding> existing = holdings.findForUpdate(userId, code);
+        if (existing.isEmpty()) {
+            try {
+                // flush now so a concurrent first buy of the same asset fails here, not at commit
+                return holdings.saveAndFlush(new Holding(userId, code, quantity));
+            } catch (DataIntegrityViolationException e) {
+                throw new PortfolioException("Your portfolio changed at the same time. Please try again.");
+            }
+        }
+        Holding holding = existing.get();
+        BigDecimal total = holding.getQuantity().add(quantity);
+        if (total.compareTo(MAX_QUANTITY) >= 0) {
+            throw new PortfolioException("Quantity is too large");
+        }
+        holding.setQuantity(total);
+        return holdings.save(holding);
+    }
+
+    /**
+     * Removes {@code quantity} of {@code asset} from the user's holding. Selling everything
+     * deletes the holding.
+     *
+     * @return the remaining quantity (zero if the holding was sold out)
+     */
+    @Transactional
+    public BigDecimal sell(String username, String asset, BigDecimal quantity) {
+        String code = assetCode(asset);
+        if (code.isEmpty()) {
+            throw new PortfolioException("Choose the asset to sell");
+        }
+        checkQuantity(quantity);
+        Holding holding = holdings.findForUpdate(userId(username), code)
+                .orElseThrow(() -> new PortfolioException("You don't hold any " + code));
+        BigDecimal remaining = holding.getQuantity().subtract(quantity);
+        if (remaining.signum() < 0) {
+            throw new PortfolioException("You only hold " + holding.getQuantity().stripTrailingZeros().toPlainString()
+                    + " " + code);
+        }
+        if (remaining.signum() == 0) {
+            holdings.delete(holding);
+        } else {
+            holding.setQuantity(remaining);
+            holdings.save(holding);
+        }
+        return remaining;
+    }
+
+    private static String assetCode(String asset) {
+        return asset == null ? "" : asset.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private static void checkQuantity(BigDecimal quantity) {
         if (quantity == null || quantity.signum() <= 0) {
             throw new PortfolioException("Quantity must be greater than 0");
         }
         if (quantity.compareTo(MAX_QUANTITY) >= 0 || quantity.stripTrailingZeros().scale() > 18) {
             throw new PortfolioException("Quantity is too large or has more than 18 decimals");
         }
-        Long userId = userId(username);
-        Holding holding = holdings.findByUserIdAndAsset(userId, code)
-                .orElseGet(() -> new Holding(userId, code, quantity));
-        holding.setQuantity(quantity);
-        return holdings.save(holding);
-    }
-
-    @Transactional
-    public void remove(String username, String asset) {
-        holdings.deleteByUserIdAndAsset(userId(username), asset);
     }
 
     private Long userId(String username) {

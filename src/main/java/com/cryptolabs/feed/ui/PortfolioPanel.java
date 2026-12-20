@@ -11,6 +11,7 @@ import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.ColumnTextAlign;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
@@ -24,6 +25,8 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.textfield.BigDecimalField;
 import com.vaadin.flow.data.provider.ListDataProvider;
 import com.vaadin.flow.data.renderer.LitRenderer;
+import com.vaadin.flow.data.value.ValueChangeMode;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -88,13 +91,15 @@ public class PortfolioPanel extends Div {
         asset.setItems((item, filter) -> item.contains(filter.toUpperCase(Locale.ROOT)),
                 new ArrayList<>(service.tradableAssets()));
         quantity.setPlaceholder("0.5");
-        quantity.setHelperText("The amount you own. Saving an asset you already hold replaces its quantity.");
+        quantity.setHelperText("Buy adds this amount to your holding, Sell takes it away.");
 
-        Button save = new Button("Save holding", VaadinIcon.CHECK.create(), e -> save());
-        save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        save.addClickShortcut(Key.ENTER);
+        Button buy = new Button("Buy", VaadinIcon.PLUS.create(), e -> trade(true));
+        buy.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SUCCESS);
+        buy.addClickShortcut(Key.ENTER);
+        Button sell = new Button("Sell", VaadinIcon.MINUS.create(), e -> trade(false));
+        sell.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_ERROR);
 
-        Div form = new Div(asset, quantity, save);
+        Div form = new Div(asset, quantity, buy, sell);
         form.addClassName("portfolio-form");
         return form;
     }
@@ -102,7 +107,12 @@ public class PortfolioPanel extends Div {
     private Grid<Row> buildGrid() {
         grid.addClassName("market-grid");
         grid.addThemeVariants(GridVariant.LUMO_NO_BORDER, GridVariant.LUMO_ROW_STRIPES);
-        grid.setItems(new ListDataProvider<>(rows));
+        grid.setItems(new ListDataProvider<>(rows) {
+            @Override
+            public Object getId(Row row) {
+                return row.asset(); // stable across refreshes, so button clicks find their row
+            }
+        });
 
         grid.addColumn(LitRenderer.<Row>of(
                         "<div class='pair' style='display:flex;align-items:center'>" + CoinIcon.template()
@@ -141,21 +151,16 @@ public class PortfolioPanel extends Div {
                 .setHeader("Allocation").setComparator(Comparator.comparing(Row::allocation, Comparator.nullsFirst(Comparator.naturalOrder())))
                 .setWidth("160px").setFlexGrow(0);
 
-        grid.addComponentColumn(r -> {
-            Button edit = new Button(VaadinIcon.EDIT.create(), e -> {
-                asset.setValue(r.asset());
-                quantity.setValue(r.quantity().stripTrailingZeros());
-                quantity.focus();
-            });
-            edit.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
-            edit.setTooltipText("Edit quantity");
-            Button remove = new Button(VaadinIcon.TRASH.create(), e -> remove(r.asset()));
-            remove.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_ERROR);
-            remove.setTooltipText("Remove " + r.asset());
-            Div actions = new Div(edit, remove);
-            actions.addClassName("row-actions");
-            return actions;
-        }).setWidth("96px").setFlexGrow(0);
+        // Rendered in the grid template (not as components), so the once-a-second refresh doesn't
+        // rebuild the buttons under the mouse
+        grid.addColumn(LitRenderer.<Row>of(
+                        "<div class='row-actions'>"
+                                + "<vaadin-button theme='small primary success' @click=${buy}>Buy</vaadin-button>"
+                                + "<vaadin-button theme='small primary error' @click=${sell}>Sell</vaadin-button>"
+                                + "</div>")
+                        .withFunction("buy", r -> openTrade(r, true))
+                        .withFunction("sell", r -> openTrade(r, false)))
+                .setWidth("150px").setFlexGrow(0);
         return grid;
     }
 
@@ -172,25 +177,80 @@ public class PortfolioPanel extends Div {
         render();
     }
 
-    private void save() {
+    /** Buy/Sell from the form above the grid. */
+    private void trade(boolean buy) {
+        if (execute(buy, asset.getValue(), quantity.getValue())) {
+            asset.clear();
+            quantity.clear();
+        }
+    }
+
+    /** Runs a trade and reports the outcome; returns whether it succeeded. */
+    private boolean execute(boolean buy, String code, BigDecimal amount) {
+        String text = amount == null ? "" : PriceFormat.quantity(amount);
+        String message;
         try {
-            service.setQuantity(username, asset.getValue(), quantity.getValue());
+            if (buy) {
+                service.buy(username, code, amount);
+                message = "Bought " + text + " " + code;
+            } else {
+                BigDecimal left = service.sell(username, code, amount);
+                message = "Sold " + text + " " + code
+                        + (left.signum() == 0 ? ", holding closed" : ", " + PriceFormat.quantity(left) + " left");
+            }
         } catch (PortfolioException ex) {
             Notification.show(ex.getMessage(), 4000, Notification.Position.TOP_CENTER)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
-            return;
+            return false;
         }
-        Notification.show("Saved " + asset.getValue(), 2000, Notification.Position.BOTTOM_END)
+        Notification.show(message, 3000, Notification.Position.BOTTOM_END)
                 .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
-        asset.clear();
-        quantity.clear();
         reload();
+        return true;
     }
 
-    private void remove(String code) {
-        service.remove(username, code);
-        Notification.show("Removed " + code, 2000, Notification.Position.BOTTOM_END);
-        reload();
+    /** Dialog to buy or sell more of one held asset, opened from its grid row. */
+    private void openTrade(Row row, boolean buy) {
+        String code = row.asset();
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle((buy ? "Buy " : "Sell ") + code);
+        dialog.addClassName("trade-dialog");
+
+        Span held = new Span("You hold " + PriceFormat.quantity(row.quantity()) + " " + code);
+        Span price = new Span(row.priced()
+                ? "Price " + PriceFormat.price(row.price()) + " " + PortfolioService.QUOTE : "Waiting for a price");
+        held.addClassName("muted");
+        price.addClassName("muted");
+
+        BigDecimalField amount = new BigDecimalField("Quantity");
+        amount.setWidthFull();
+        amount.setAutofocus(true);
+        amount.setValueChangeMode(ValueChangeMode.EAGER);
+        Span estimate = new Span();
+        estimate.addClassName("trade-estimate");
+        amount.addValueChangeListener(e -> estimate.setText(
+                e.getValue() == null || !row.priced() ? ""
+                        : "≈ " + PriceFormat.money(e.getValue().multiply(row.price())) + " " + PortfolioService.QUOTE));
+        if (!buy) {
+            Button max = new Button("Max", e -> amount.setValue(row.quantity().stripTrailingZeros()));
+            max.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
+            amount.setSuffixComponent(max);
+        }
+
+        Div body = new Div(held, price, amount, estimate);
+        body.addClassName("trade-body");
+        dialog.add(body);
+
+        Button confirm = new Button(buy ? "Buy" : "Sell", e -> {
+            if (execute(buy, code, amount.getValue())) {
+                dialog.close();
+            }
+        });
+        confirm.addThemeVariants(ButtonVariant.LUMO_PRIMARY, buy ? ButtonVariant.LUMO_SUCCESS : ButtonVariant.LUMO_ERROR);
+        confirm.addClickShortcut(Key.ENTER).listenOn(dialog);
+        Button cancel = new Button("Cancel", e -> dialog.close());
+        dialog.getFooter().add(cancel, confirm);
+        dialog.open();
     }
 
     private void reload() {

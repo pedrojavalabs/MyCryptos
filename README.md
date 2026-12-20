@@ -63,7 +63,8 @@ The schema is managed by Flyway (`src/main/resources/db/migration`). Hibernate o
 The dashboard has two tabs: **Market** (the live feed) and **Portfolio**. Signed-in users record how much of each coin they own (table `holding`, one row per user and asset). The tab shows, at live prices:
 
 - the **total balance** in USDT, the **24h change** in value and percent (each pair's open price 24h ago × the quantity), the number of assets and the largest holding
-- a grid per asset with quantity, price, value, 24h change and share of the balance, plus edit and remove actions
+- a grid per asset with quantity, price, value, 24h change and share of the balance, and **Buy** / **Sell** buttons on each row. They open a dialog showing what you hold, the live price and an estimated value, and Sell has a **Max** button
+- **Buy** adds the entered amount to a holding and **Sell** subtracts it. Selling everything closes the holding, and you can't sell more than you hold. Holding rows are locked during a trade, so simultaneous trades from several tabs can't lose updates
 
 You can hold any base asset of a tracked `…USDT` pair. Anonymous visitors see a sign-in prompt on this tab.
 
