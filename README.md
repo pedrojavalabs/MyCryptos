@@ -56,6 +56,15 @@ The app connects to PostgreSQL via Spring Data JPA. Set these as environment var
 
 `/actuator/health` now includes a `db` check.
 
+The schema is managed by Flyway (`src/main/resources/db/migration`). Hibernate only validates it, so a schema change means adding a new `V<n>__description.sql` file.
+
+### Users and sign-in
+
+- Every page except `/login`, `/register`, the coin icons, the logo and `/actuator/health` requires sign-in. New users register at `/register` with the `USER` role.
+- Passwords are stored as BCrypt hashes in the `app_user` table.
+- Sign-in is stateless: Spring Security plus Vaadin issue a signed JWT (HS256) in a pair of cookies, valid for **7 days** (`SecurityConfig.TOKEN_VALIDITY`). Logins survive restarts and redeploys.
+- `JWT_SECRET` (required) is the base64 signing key, at least 32 random bytes (`openssl rand -base64 32`). Set it in `.env` locally and as an environment variable on Render. Anyone who has it can forge a login, and changing it signs everyone out.
+
 ## Architecture
 
 ```

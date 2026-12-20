@@ -6,6 +6,8 @@ import com.cryptolabs.feed.market.TickerService;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.grid.ColumnTextAlign;
 import com.vaadin.flow.component.grid.Grid;
@@ -25,6 +27,8 @@ import com.vaadin.flow.function.ValueProvider;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.VaadinSession;
+import com.vaadin.flow.spring.security.AuthenticationContext;
+import jakarta.annotation.security.PermitAll;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -35,6 +39,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Route("")
+@PermitAll
 @PageTitle("Live Crypto Feed · My Cryptos")
 public class DashboardView extends Div {
 
@@ -47,6 +52,7 @@ public class DashboardView extends Div {
             DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
 
     private final TickerService service;
+    private final AuthenticationContext auth;
 
     private final Map<String, MarketRow> rows = new LinkedHashMap<>();
     private final ListDataProvider<MarketRow> dataProvider = new ListDataProvider<>(rows.values());
@@ -65,8 +71,9 @@ public class DashboardView extends Div {
     private Runnable unsubscribe;
     private boolean autoSelected;
 
-    public DashboardView(TickerService service) {
+    public DashboardView(TickerService service, AuthenticationContext auth) {
         this.service = service;
+        this.auth = auth;
         addClassName("dashboard");
 
         add(buildHeader(), buildStats(), buildBody(), buildFooter());
@@ -85,7 +92,12 @@ public class DashboardView extends Div {
         brand.addClassName("brand");
 
         lastUpdate.addClassName("last-update");
-        Div right = new Div(lastUpdate, status);
+        Span user = new Span(VaadinIcon.USER.create(), new Span(auth.getPrincipalName().orElse("")));
+        user.addClassName("user-name");
+        Button logout = new Button("Sign out", VaadinIcon.SIGN_OUT.create(), e -> auth.logout());
+        logout.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
+
+        Div right = new Div(lastUpdate, status, user, logout);
         right.addClassName("header-right");
 
         Div header = new Div(brand, right);

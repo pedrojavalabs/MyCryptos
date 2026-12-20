@@ -226,3 +226,38 @@ body {
   .market-grid { height: 520px; }
   .toolbar vaadin-text-field { width: 100%; }
 }
+
+/* ---------- auth ---------- */
+.user-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lumo-space-xs);
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-s);
+}
+.user-name vaadin-icon { width: 16px; height: 16px; }
+
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--lumo-space-m);
+  box-sizing: border-box;
+}
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lumo-space-s);
+  background: var(--cf-panel);
+  border: 1px solid var(--cf-border);
+  border-radius: var(--lumo-border-radius-l);
+  padding: var(--lumo-space-l);
+}
+.auth-card h1 { margin: 0; font-size: var(--lumo-font-size-xxl); letter-spacing: -0.02em; }
+.auth-card vaadin-login-form { --lumo-base-color: transparent; }
+.auth-form { display: flex; flex-direction: column; width: 320px; padding: 0 var(--lumo-space-m); }
+.auth-form h2 { margin: var(--lumo-space-m) 0 0; font-size: var(--lumo-font-size-xl); }
+.auth-form vaadin-button { margin-top: var(--lumo-space-m); }
+.auth-error { color: var(--lumo-error-text-color); font-size: var(--lumo-font-size-s); min-height: 1.2em; }
