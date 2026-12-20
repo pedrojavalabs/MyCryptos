@@ -150,9 +150,17 @@ public class DashboardView extends Div {
                         .withFunction("toggle", this::toggleFavorite))
                 .setWidth("52px").setFlexGrow(0);
 
+        // Coin icons are bundled under META-INF/resources/coins/<base>.png. If one is missing,
+        // the image hides itself and the letter badge underneath shows instead. The grid reuses
+        // row elements while scrolling, so a later successful load shows the image again.
         grid.addColumn(LitRenderer.<MarketRow>of(
-                        "<div class='pair'><span class='base'>${item.base}</span>"
+                        "<div class='pair'>"
+                                + "<span class='coin'><span class='coin-fallback'>${item.initial}</span>"
+                                + "<img src='coins/${item.icon}.png' alt='' loading='lazy' onerror='this.style.visibility=\"hidden\"' onload='this.style.visibility=\"\"'></span>"
+                                + "<span class='base'>${item.base}</span>"
                                 + "<span class='quote'>/${item.quote}</span></div>")
+                        .withProperty("initial", r -> r.base().substring(0, 1))
+                        .withProperty("icon", r -> r.base().toLowerCase(Locale.ROOT))
                         .withProperty("base", MarketRow::base)
                         .withProperty("quote", MarketRow::quote))
                 .setHeader("Pair").setComparator(MarketRow::symbol).setFlexGrow(1);
