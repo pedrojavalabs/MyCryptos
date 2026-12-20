@@ -41,6 +41,8 @@ public class DashboardView extends Div {
     private static final String FAVORITES_KEY = "cryptofeed.favorites";
     private static final String SPLIT_KEY = "cryptofeed.splitPosition";
     private static final double DEFAULT_SPLIT = 70;
+    /** Coin icon size in the grid; keep in sync with .coin in styles.css. */
+    static final int COIN_ICON_PX = 22;
     private static final DateTimeFormatter TIME =
             DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
 
@@ -156,7 +158,9 @@ public class DashboardView extends Div {
         grid.addColumn(LitRenderer.<MarketRow>of(
                         "<div class='pair'>"
                                 + "<span class='coin'><span class='coin-fallback'>${item.initial}</span>"
-                                + "<img src='coins/${item.icon}.png' alt='' loading='lazy' onerror='this.style.visibility=\"hidden\"' onload='this.style.visibility=\"\"'></span>"
+                                + "<img src='coins/${item.icon}.png' width='" + COIN_ICON_PX + "' height='" + COIN_ICON_PX + "'"
+                                + " style='width:" + COIN_ICON_PX + "px;height:" + COIN_ICON_PX + "px'"
+                                + " alt='' loading='lazy' onerror='this.style.visibility=\"hidden\"' onload='this.style.visibility=\"\"'></span>"
                                 + "<span class='base'>${item.base}</span>"
                                 + "<span class='quote'>/${item.quote}</span></div>")
                         .withProperty("initial", r -> r.base().substring(0, 1))

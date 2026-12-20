@@ -56,6 +56,7 @@ SimulatedMarketFeed ─────────┘          │
 - `market/`: feed abstraction, Binance client and parser, simulator, the `TickerService` hub
 - `ui/`: Vaadin view and components. Charts are SVG generated on the server, so no Vaadin Charts licence is needed
 - To add an exchange, implement `MarketFeed` and add a case in `FeedConfig`
+- Coin icons are 64 px PNGs in `src/main/resources/META-INF/resources/coins/<base>.png` (lowercase, e.g. `btc.png`), taken from Binance's asset logos. A pair with no icon shows a letter badge, so when you add a symbol, add its icon too
 
 ## Notes for commercial use
 
