@@ -10,3 +10,4 @@ types.d.ts
 *.iml
 .vscode/
 .DS_Store
+.env

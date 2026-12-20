@@ -44,6 +44,18 @@ docker build -t crypto-feed . && docker run -p 8080:8080 crypto-feed
 | `cryptofeed.history-size` | `300` | Points kept per pair (300 × 1 s = 5 min) |
 | `cryptofeed.stale-after-seconds` | `30` | Force a reconnect after this long with no data |
 
+### Database
+
+The app connects to PostgreSQL via Spring Data JPA. Set these as environment variables, or locally in a git-ignored `.env` file in the working directory (`KEY=value` lines):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DB_PASSWORD` | none (required) | Database password. Never commit it |
+| `DB_URL` | the Render `mycryptos` database (`sslmode=require`) | JDBC URL |
+| `DB_USERNAME` | `mycryptos_user` | Database user |
+
+`/actuator/health` now includes a `db` check.
+
 ## Architecture
 
 ```
