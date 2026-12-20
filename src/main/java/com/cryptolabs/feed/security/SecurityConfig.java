@@ -4,7 +4,6 @@ import com.cryptolabs.feed.ui.LoginView;
 import com.vaadin.flow.spring.security.VaadinSecurityConfigurer;
 import com.vaadin.flow.spring.security.stateless.VaadinStatelessSecurityConfigurer;
 import java.time.Duration;
-import java.util.Base64;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,12 +30,8 @@ public class SecurityConfig {
 
     private final SecretKey jwtKey;
 
-    public SecurityConfig(@Value("${app.jwt.secret}") String base64Secret) {
-        byte[] secret = Base64.getDecoder().decode(base64Secret.trim());
-        if (secret.length < 32) {
-            throw new IllegalStateException("app.jwt.secret (JWT_SECRET) must be at least 32 bytes, base64-encoded");
-        }
-        this.jwtKey = new SecretKeySpec(secret, "HmacSHA256");
+    public SecurityConfig(@Value("${app.jwt.secret}") String secret) {
+        this.jwtKey = new SecretKeySpec(JwtSecret.decode(secret), "HmacSHA256");
     }
 
     @Bean

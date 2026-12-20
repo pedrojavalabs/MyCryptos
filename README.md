@@ -74,7 +74,7 @@ You can hold any base asset of a tracked `…USDT` pair. Anonymous visitors see 
 - Passwords are stored as BCrypt hashes in the `app_user` table.
 - At startup an `ADMIN` account is created if it doesn't exist yet: `admin` / `admin@mail.com` / `password`, overridable with `ADMIN_USERNAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. An existing account is never changed, so a password you set later is kept. **Set `ADMIN_PASSWORD` on any public deployment.**
 - Sign-in is stateless: Spring Security plus Vaadin issue a signed JWT (HS256) in a pair of cookies, valid for **7 days** (`SecurityConfig.TOKEN_VALIDITY`). Logins survive restarts and redeploys.
-- `JWT_SECRET` (required) is the base64 signing key, at least 32 random bytes (`openssl rand -base64 32`). Set it in `.env` locally and as an environment variable on Render. Anyone who has it can forge a login, and changing it signs everyone out.
+- `JWT_SECRET` (required) is the signing key: at least 32 random bytes as base64 or URL-safe base64 (`openssl rand -base64 32`, or Render's **Generate** button), or a random text of 32+ characters. Set it in `.env` locally and as an environment variable on Render. Anyone who has it can forge a login, and changing it signs everyone out.
 
 ## Architecture
 
