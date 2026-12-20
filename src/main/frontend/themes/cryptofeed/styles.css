@@ -109,27 +109,23 @@ body {
 .pair .base { font-weight: 600; }
 .coin {
   --coin-size: 22px; /* keep in sync with DashboardView.COIN_ICON_PX */
-  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 var(--coin-size);
   width: var(--coin-size);
   height: var(--coin-size);
   margin-right: var(--lumo-space-s);
 }
 .coin img, .coin-fallback {
-  position: absolute;
-  inset: 0;
   box-sizing: border-box;
   width: var(--coin-size) !important;
   height: var(--coin-size) !important;
-  min-width: var(--coin-size);
-  min-height: var(--coin-size);
-  max-width: var(--coin-size);
-  max-height: var(--coin-size);
   border-radius: 50%;
 }
-.coin img { object-fit: contain; }
+.coin img { display: block; object-fit: contain; }
+/* shown by the img's onerror handler only */
 .coin-fallback {
-  display: flex;
   align-items: center;
   justify-content: center;
   background: var(--lumo-contrast-10pct);

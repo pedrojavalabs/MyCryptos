@@ -152,15 +152,21 @@ public class DashboardView extends Div {
                         .withFunction("toggle", this::toggleFavorite))
                 .setWidth("52px").setFlexGrow(0);
 
-        // Coin icons are bundled under META-INF/resources/coins/<base>.png. If one is missing,
-        // the image hides itself and the letter badge underneath shows instead. The grid reuses
-        // row elements while scrolling, so a later successful load shows the image again.
+        // Coin icons are bundled under META-INF/resources/coins/<base>.png. The layout is set inline
+        // as well as in styles.css, so the icon is sized and centred even before the theme loads.
+        // The letter badge is hidden until the image fails to load. The grid reuses row elements
+        // while scrolling, so onload/onerror swap them back and forth on every src change.
+        String px = COIN_ICON_PX + "px";
         grid.addColumn(LitRenderer.<MarketRow>of(
-                        "<div class='pair'>"
-                                + "<span class='coin'><span class='coin-fallback'>${item.initial}</span>"
-                                + "<img src='coins/${item.icon}.png' width='" + COIN_ICON_PX + "' height='" + COIN_ICON_PX + "'"
-                                + " style='width:" + COIN_ICON_PX + "px;height:" + COIN_ICON_PX + "px'"
-                                + " alt='' loading='lazy' onerror='this.style.visibility=\"hidden\"' onload='this.style.visibility=\"\"'></span>"
+                        "<div class='pair' style='display:flex;align-items:center'>"
+                                + "<span class='coin' style='display:inline-flex;align-items:center;justify-content:center;"
+                                + "flex:0 0 " + px + ";width:" + px + ";height:" + px + ";margin-right:var(--lumo-space-s,8px)'>"
+                                + "<img src='coins/${item.icon}.png' alt='' width='" + COIN_ICON_PX + "' height='" + COIN_ICON_PX + "'"
+                                + " style='display:block;width:" + px + ";height:" + px + ";border-radius:50%;object-fit:contain'"
+                                + " onerror=\"this.style.display='none';this.nextElementSibling.style.display='flex'\""
+                                + " onload=\"this.style.display='block';this.nextElementSibling.style.display='none'\">"
+                                + "<span class='coin-fallback' style='display:none;width:" + px + ";height:" + px + "'>"
+                                + "${item.initial}</span></span>"
                                 + "<span class='base'>${item.base}</span>"
                                 + "<span class='quote'>/${item.quote}</span></div>")
                         .withProperty("initial", r -> r.base().substring(0, 1))
