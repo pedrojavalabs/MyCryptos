@@ -1,0 +1,12 @@
+target/
+node_modules/
+vite.config.ts
+vite.generated.ts
+package.json
+package-lock.json
+tsconfig.json
+types.d.ts
+.idea/
+*.iml
+.vscode/
+.DS_Store
