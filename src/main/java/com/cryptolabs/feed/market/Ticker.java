@@ -11,7 +11,7 @@ import java.util.List;
  * @param price       last traded price
  * @param open        price 24h ago
  * @param baseVolume  24h volume in the base asset (e.g. BTC)
- * @param quoteVolume 24h volume in the quote asset (e.g. USDT)
+ * @param quoteVolume 24h volume in the quote asset (e.g. EUR)
  */
 public record Ticker(
         String symbol,
@@ -24,7 +24,7 @@ public record Ticker(
         Instant eventTime) {
 
     private static final List<String> QUOTES =
-            List.of("FDUSD", "USDT", "USDC", "TUSD", "EUR", "TRY", "BTC", "ETH", "BNB");
+            List.of("FDUSD", "USDT", "USDC", "TUSD", "EUR", "USD", "GBP", "TRY", "BTC", "ETH", "BNB");
 
     public double changePercent() {
         if (open == null || open.signum() == 0) {
@@ -34,6 +34,11 @@ public record Ticker(
     }
 
     public String quote() {
+        return quoteOf(symbol);
+    }
+
+    /** The quote asset of a symbol such as {@code BTCEUR}, or "" if none is recognised. */
+    public static String quoteOf(String symbol) {
         for (String q : QUOTES) {
             if (symbol.endsWith(q) && symbol.length() > q.length()) {
                 return q;

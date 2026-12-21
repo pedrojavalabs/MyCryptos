@@ -4,8 +4,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -16,24 +17,31 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Live feed from Binance's public market-data WebSocket (no API key needed).
+ * Live feed from Kraken's public WebSocket v2 API (no API key needed).
  *
- * <p>Subscribes to one combined stream of {@code <symbol>@miniTicker} channels. Handles
- * reconnects with exponential backoff (Binance drops every connection after 24h), and a
- * watchdog forces a reconnect if the stream goes quiet.
+ * <p>After connecting it subscribes to the {@code ticker} channel for every pair, in batches.
+ * Kraken answers with a snapshot per pair, then an update after each trade, plus a heartbeat
+ * every second. Reconnects use exponential backoff and resubscribe; a watchdog forces a
+ * reconnect if the connection goes quiet.
  */
-public class BinanceMarketFeed implements MarketFeed {
+public class KrakenMarketFeed implements MarketFeed {
 
-    private static final Logger log = LoggerFactory.getLogger(BinanceMarketFeed.class);
+    private static final Logger log = LoggerFactory.getLogger(KrakenMarketFeed.class);
+
+    /** Pairs per subscribe request, to keep each request small. */
+    private static final int BATCH = 100;
+    private static final int MAX_LOGGED_ERRORS = 10;
 
     private final URI uri;
+    private final List<String> subscribeRequests;
+    private final int pairCount;
     private final Duration staleAfter;
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
-    private final BinanceMessageParser parser = new BinanceMessageParser();
+    private final KrakenMessageParser parser = new KrakenMessageParser();
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "binance-feed");
+        Thread t = new Thread(r, "kraken-feed");
         t.setDaemon(true);
         return t;
     });
@@ -41,23 +49,31 @@ public class BinanceMarketFeed implements MarketFeed {
     /** Identifies the current connection; callbacks from older connections are ignored. */
     private final AtomicInteger generation = new AtomicInteger();
     private final AtomicInteger failedAttempts = new AtomicInteger();
+    private final AtomicInteger loggedErrors = new AtomicInteger();
 
     private volatile FeedListener listener;
     private volatile boolean running;
     private volatile WebSocket socket;
     private volatile long lastMessageNanos = System.nanoTime();
 
-    public BinanceMarketFeed(String baseUrl, List<String> symbols, Duration staleAfter) {
-        String streams = symbols.stream()
-                .map(s -> s.toLowerCase(Locale.ROOT) + "@miniTicker")
-                .collect(Collectors.joining("/"));
-        this.uri = URI.create(baseUrl + "?streams=" + streams);
+    public KrakenMarketFeed(String url, List<String> symbols, Duration staleAfter) {
+        this.uri = URI.create(url);
         this.staleAfter = staleAfter;
+        List<String> pairs = symbols.stream().map(KrakenMessageParser::toKrakenSymbol).toList();
+        List<String> requests = new ArrayList<>();
+        for (int i = 0; i < pairs.size(); i += BATCH) {
+            String list = pairs.subList(i, Math.min(pairs.size(), i + BATCH)).stream()
+                    .map(p -> "\"" + p + "\"")
+                    .collect(Collectors.joining(","));
+            requests.add("{\"method\":\"subscribe\",\"params\":{\"channel\":\"ticker\",\"symbol\":[" + list + "]}}");
+        }
+        this.subscribeRequests = List.copyOf(requests);
+        this.pairCount = pairs.size();
     }
 
     @Override
     public String name() {
-        return "Binance";
+        return "Kraken";
     }
 
     @Override
@@ -107,6 +123,21 @@ public class BinanceMarketFeed implements MarketFeed {
                 });
     }
 
+    /** Sends the subscribe requests one after another (a WebSocket allows one pending send). */
+    private void subscribe(WebSocket ws, int gen) {
+        CompletableFuture<WebSocket> chain = CompletableFuture.completedFuture(ws);
+        for (String request : subscribeRequests) {
+            chain = chain.thenCompose(w -> w.sendText(request, true));
+        }
+        chain.whenComplete((w, ex) -> {
+            if (ex != null) {
+                handleFailure(gen, "subscribe failed: " + rootMessage(ex));
+            } else {
+                log.info("Subscribed to {} Kraken tickers", pairCount);
+            }
+        });
+    }
+
     /** Called from any thread; only the first failure of a given connection triggers a reconnect. */
     private void handleFailure(int gen, String reason) {
         if (!running || !generation.compareAndSet(gen, gen + 1)) {
@@ -119,7 +150,7 @@ public class BinanceMarketFeed implements MarketFeed {
         }
         int attempt = failedAttempts.incrementAndGet();
         long delay = Math.min(30, 1L << Math.min(attempt, 5)); // 2, 4, 8, 16, 30, 30...
-        log.warn("Binance stream lost ({}). Reconnecting in {}s", reason, delay);
+        log.warn("Kraken stream lost ({}). Reconnecting in {}s", reason, delay);
         listener.onStatus(FeedStatus.RECONNECTING, "Retry in " + delay + "s — " + reason);
         scheduler.schedule(this::connect, delay, TimeUnit.SECONDS);
     }
@@ -150,8 +181,9 @@ public class BinanceMarketFeed implements MarketFeed {
         @Override
         public void onOpen(WebSocket ws) {
             if (gen == generation.get()) {
-                log.info("Binance stream open");
+                log.info("Kraken stream open");
                 listener.onStatus(FeedStatus.LIVE, uri.getHost());
+                subscribe(ws, gen);
             }
             ws.request(1);
         }
@@ -167,7 +199,10 @@ public class BinanceMarketFeed implements MarketFeed {
                     if (failedAttempts.getAndSet(0) > 0) {
                         listener.onStatus(FeedStatus.LIVE, uri.getHost());
                     }
-                    parser.parse(message).ifPresent(listener::onTicker);
+                    if (message.contains("\"success\":false") && loggedErrors.getAndIncrement() < MAX_LOGGED_ERRORS) {
+                        log.warn("Kraken rejected a request: {}", message);
+                    }
+                    parser.parse(message).forEach(listener::onTicker);
                 }
             }
             ws.request(1);

@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PortfolioService {
 
     /** Holdings are valued against this quote asset. */
-    public static final String QUOTE = "USDT";
+    public static final String QUOTE = "EUR";
     static final BigDecimal MAX_QUANTITY = new BigDecimal("1e20");
 
     private final HoldingRepository holdings;
@@ -38,7 +38,7 @@ public class PortfolioService {
         }
     }
 
-    /** Assets that can be held: the bases of all tracked USDT pairs, so each one has a live price. */
+    /** Assets that can be held: the bases of all tracked EUR pairs, so each one has a live price. */
     public SortedSet<String> tradableAssets() {
         return assets;
     }

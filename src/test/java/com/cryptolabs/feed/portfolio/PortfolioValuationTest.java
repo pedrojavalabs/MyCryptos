@@ -22,8 +22,8 @@ class PortfolioValuationTest {
                 new Holding(1L, "BTC", new BigDecimal("0.5")),
                 new Holding(1L, "ETH", new BigDecimal("2")));
         Map<String, Ticker> tickers = Map.of(
-                "BTCUSDT", ticker("BTCUSDT", "100000", "80000"),  // +25%
-                "ETHUSDT", ticker("ETHUSDT", "4000", "5000"));    // -20%
+                "BTCEUR", ticker("BTCEUR", "100000", "80000"),  // +25%
+                "ETHEUR", ticker("ETHEUR", "4000", "5000"));    // -20%
 
         PortfolioValuation v = PortfolioValuation.of(holdings, tickers);
 
@@ -44,7 +44,7 @@ class PortfolioValuationTest {
         List<Holding> holdings = List.of(
                 new Holding(1L, "AAA", new BigDecimal("10")),
                 new Holding(1L, "SOL", new BigDecimal("3")));
-        Map<String, Ticker> tickers = Map.of("SOLUSDT", ticker("SOLUSDT", "200", "200"));
+        Map<String, Ticker> tickers = Map.of("SOLEUR", ticker("SOLEUR", "200", "200"));
 
         PortfolioValuation v = PortfolioValuation.of(holdings, tickers);
 

@@ -22,7 +22,7 @@ public class Holding {
     @Column(name = "user_id", nullable = false, updatable = false)
     private Long userId;
 
-    /** Base asset code, e.g. BTC; valued against its USDT pair. */
+    /** Base asset code, e.g. BTC; valued against its EUR pair. */
     @Column(nullable = false, length = 20, updatable = false)
     private String asset;
 

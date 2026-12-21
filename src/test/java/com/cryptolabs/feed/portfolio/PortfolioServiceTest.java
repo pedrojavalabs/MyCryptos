@@ -36,7 +36,7 @@ class PortfolioServiceTest {
         when(holdings.save(any(Holding.class))).thenAnswer(inv -> inv.getArgument(0));
 
         CryptoFeedProperties props = new CryptoFeedProperties(
-                "simulated", List.of("BTCUSDT", "ETHUSDT", "ETHBTC"), "wss://x", 1000, 300, 30);
+                "simulated", List.of("BTCEUR", "ETHEUR", "ETHBTC"), "wss://x", 1000, 300, 30);
         service = new PortfolioService(holdings, users, props);
     }
 

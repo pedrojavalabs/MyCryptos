@@ -16,13 +16,13 @@ public class SimulatedMarketFeed implements MarketFeed {
 
     /** Rough starting levels so the demo looks plausible; they are not real quotes. */
     private static final Map<String, Double> SEEDS = Map.ofEntries(
-            Map.entry("BTCUSDT", 95_000.0), Map.entry("ETHUSDT", 3_400.0),
-            Map.entry("SOLUSDT", 180.0), Map.entry("BNBUSDT", 650.0),
-            Map.entry("XRPUSDT", 2.2), Map.entry("ADAUSDT", 0.85),
-            Map.entry("DOGEUSDT", 0.30), Map.entry("AVAXUSDT", 35.0),
-            Map.entry("DOTUSDT", 6.5), Map.entry("LINKUSDT", 20.0),
-            Map.entry("LTCUSDT", 100.0), Map.entry("TRXUSDT", 0.25),
-            Map.entry("PEPEUSDT", 0.000018));
+            Map.entry("BTCEUR", 95_000.0), Map.entry("ETHEUR", 3_400.0),
+            Map.entry("SOLEUR", 180.0), Map.entry("BNBEUR", 650.0),
+            Map.entry("XRPEUR", 2.2), Map.entry("ADAEUR", 0.85),
+            Map.entry("DOGEEUR", 0.30), Map.entry("AVAXEUR", 35.0),
+            Map.entry("DOTEUR", 6.5), Map.entry("LINKEUR", 20.0),
+            Map.entry("LTCEUR", 100.0), Map.entry("TRXEUR", 0.25),
+            Map.entry("PEPEEUR", 0.000018));
 
     private static final MathContext MC = new MathContext(8);
 

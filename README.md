@@ -2,7 +2,7 @@
 
 Real-time crypto market dashboard built with **Vaadin Flow 24** and **Spring Boot 3.5** (Java 21).
 
-- Live 24h tickers for a configurable list of pairs, streamed from Binance's public market-data WebSocket (no API key)
+- Live 24h tickers for a configurable list of pairs, streamed from Kraken's public WebSocket v2 API (no API key), priced in EUR
 - Server push: one shared feed, and each browser gets one snapshot per second however busy the market is
 - Grid with price-tick colouring, 24h change badges, high/low, volume and an inline SVG sparkline
 - Detail panel with a live area chart and 24h stats for the selected pair
@@ -37,9 +37,9 @@ docker build -t crypto-feed . && docker run -p 8080:8080 crypto-feed
 
 | Property | Default | Meaning |
 |---|---|---|
-| `cryptofeed.provider` | `binance` | `binance` or `simulated` |
-| `cryptofeed.symbols` | All ~390 USDT crypto pairs, by volume | Comma-separated Binance symbols |
-| `cryptofeed.binance-url` | `wss://data-stream.binance.vision/stream` | Market-data-only endpoint. `wss://stream.binance.com:9443/stream` also works |
+| `cryptofeed.provider` | `kraken` | `kraken` or `simulated` |
+| `cryptofeed.symbols` | All ~460 Kraken EUR crypto pairs, by volume | Comma-separated pairs, written `BTCEUR` or `BTC/EUR` |
+| `cryptofeed.kraken-url` | `wss://ws.kraken.com/v2` | Kraken's public WebSocket v2 endpoint |
 | `cryptofeed.ui-refresh-ms` | `1000` | Push interval, which is also the chart sample interval |
 | `cryptofeed.history-size` | `300` | Points kept per pair (300 × 1 s = 5 min) |
 | `cryptofeed.stale-after-seconds` | `30` | Force a reconnect after this long with no data |
@@ -62,11 +62,11 @@ The schema is managed by Flyway (`src/main/resources/db/migration`). Hibernate o
 
 The dashboard has two tabs: **Market** (the live feed) and **Portfolio**. Signed-in users record how much of each coin they own (table `holding`, one row per user and asset). The tab shows, at live prices:
 
-- the **total balance** in USDT, the **24h change** in value and percent (each pair's open price 24h ago × the quantity), the number of assets and the largest holding
+- the **total balance** in EUR, the **24h change** in value and percent (each pair's open price 24h ago × the quantity), the number of assets and the largest holding
 - a grid per asset with quantity, price, value, 24h change and share of the balance, and **Buy** / **Sell** buttons on each row. They open a dialog showing what you hold, the live price and an estimated value, and Sell has a **Max** button
 - **Buy** adds the entered amount to a holding and **Sell** subtracts it. Selling everything closes the holding, and you can't sell more than you hold. Holding rows are locked during a trade, so simultaneous trades from several tabs can't lose updates
 
-You can hold any base asset of a tracked `…USDT` pair. Anonymous visitors see a sign-in prompt on this tab.
+You can hold any base asset of a tracked `…EUR` pair. Anonymous visitors see a sign-in prompt on this tab.
 
 ### Users and sign-in
 
@@ -79,19 +79,19 @@ You can hold any base asset of a tracked `…USDT` pair. Anonymous visitors see 
 ## Architecture
 
 ```
-BinanceMarketFeed ──ticks──▶ TickerService ──1 snapshot/s──▶ DashboardView (per browser tab, via @Push)
+KrakenMarketFeed ──ticks──▶ TickerService ──1 snapshot/s──▶ DashboardView (per browser tab, via @Push)
  (java.net.http WebSocket)    latest + ring-buffer history      Grid · MarketDetail · StatCards
 SimulatedMarketFeed ─────────┘          │
                                         └──▶ FeedHealthIndicator (/actuator/health)
 ```
 
-- `market/`: feed abstraction, Binance client and parser, simulator, the `TickerService` hub
+- `market/`: feed abstraction, Kraken client and parser, simulator, the `TickerService` hub
 - `ui/`: Vaadin view and components. Charts are SVG generated on the server, so no Vaadin Charts licence is needed
 - To add an exchange, implement `MarketFeed` and add a case in `FeedConfig`
-- Coin icons are 64 px PNGs in `src/main/resources/META-INF/resources/coins/<base>.png` (lowercase, e.g. `btc.png`), taken from Binance's asset logos. A pair with no icon shows a letter badge, so when you add a symbol, add its icon too
+- Coin icons live in `src/main/resources/META-INF/resources/coins/` as `<base>.png` or `<base>.webp` (lowercase, e.g. `btc.png`); PNG wins if both exist. Most PNGs come from Binance's asset logos, the WebP files from Kraken's (`https://assets.kraken.com/marketing/web/icons-uni-webp/s_<base>.webp`). A pair with no icon shows a letter badge, so when you add a symbol, add its icon too
 
 ## Notes for commercial use
 
-- Binance is unavailable in some jurisdictions (including the US: use a Binance.US endpoint or another provider there).
+- Kraken names Bitcoin `XBT` and Dogecoin `XDG` in its REST API, but the WebSocket v2 API (and this app) use `BTC` and `DOGE`.
 - If you redistribute exchange data to paying customers, check that exchange's market-data terms. Many exchanges require a licence for redistribution.
 - The watchlist is kept in the HTTP session. For accounts that persist across sessions, back it with a database and add Spring Security.

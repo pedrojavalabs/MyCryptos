@@ -118,7 +118,7 @@ public class PortfolioPanel extends Div {
                         "<div class='pair' style='display:flex;align-items:center'>" + CoinIcon.template()
                                 + "<span class='base'>${item.asset}</span></div>")
                         .withProperty("initial", r -> r.asset().substring(0, 1))
-                        .withProperty("icon", r -> r.asset().toLowerCase(Locale.ROOT))
+                        .withProperty("icon", r -> CoinIcon.src(r.asset()))
                         .withProperty("asset", Row::asset))
                 .setHeader("Asset").setComparator(Row::asset).setFlexGrow(1);
 

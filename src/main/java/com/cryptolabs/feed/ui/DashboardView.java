@@ -207,7 +207,7 @@ public class DashboardView extends Div {
                                 + "<span class='base'>${item.base}</span>"
                                 + "<span class='quote'>/${item.quote}</span></div>")
                         .withProperty("initial", r -> r.base().substring(0, 1))
-                        .withProperty("icon", r -> r.base().toLowerCase(Locale.ROOT))
+                        .withProperty("icon", r -> CoinIcon.src(r.base()))
                         .withProperty("base", MarketRow::base)
                         .withProperty("quote", MarketRow::quote))
                 .setHeader("Pair").setComparator(MarketRow::symbol).setFlexGrow(1);

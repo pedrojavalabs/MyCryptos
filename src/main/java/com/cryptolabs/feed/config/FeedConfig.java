@@ -1,6 +1,6 @@
 package com.cryptolabs.feed.config;
 
-import com.cryptolabs.feed.market.BinanceMarketFeed;
+import com.cryptolabs.feed.market.KrakenMarketFeed;
 import com.cryptolabs.feed.market.MarketFeed;
 import com.cryptolabs.feed.market.SimulatedMarketFeed;
 import java.time.Duration;
@@ -14,11 +14,11 @@ public class FeedConfig {
     @Bean
     public MarketFeed marketFeed(CryptoFeedProperties props) {
         return switch (props.provider().toLowerCase(Locale.ROOT)) {
-            case "binance" -> new BinanceMarketFeed(
-                    props.binanceUrl(), props.symbols(), Duration.ofSeconds(props.staleAfterSeconds()));
+            case "kraken" -> new KrakenMarketFeed(
+                    props.krakenUrl(), props.symbols(), Duration.ofSeconds(props.staleAfterSeconds()));
             case "simulated" -> new SimulatedMarketFeed(props.symbols());
             default -> throw new IllegalStateException(
-                    "Unknown cryptofeed.provider '" + props.provider() + "' (use binance or simulated)");
+                    "Unknown cryptofeed.provider '" + props.provider() + "' (use kraken or simulated)");
         };
     }
 }
