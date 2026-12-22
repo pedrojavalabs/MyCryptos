@@ -294,6 +294,8 @@ body {
   font-size: var(--lumo-font-size-s);
 }
 .user-name vaadin-icon { width: 16px; height: 16px; }
+.user-name { color: var(--lumo-secondary-text-color); margin: 0; }
+.user-name:hover { color: var(--lumo-primary-text-color); }
 
 .auth-page {
   min-height: 100vh;
@@ -321,3 +323,98 @@ body {
 .auth-error { color: var(--lumo-error-text-color); font-size: var(--lumo-font-size-s); min-height: 1.2em; }
 .account { display: flex; align-items: center; gap: var(--lumo-space-s); }
 .auth-links { display: flex; flex-direction: column; align-items: center; gap: var(--lumo-space-xs); font-size: var(--lumo-font-size-s); }
+
+/* ---------- login: "Register" beside "Log in" ----------
+   vaadin-login-form has no shadow root, so its buttons are styled from here; the wrapper's
+   layout is reached through its "form" part. The Register button is the form's
+   forgot-password button (see LoginView). */
+.login-form vaadin-login-form-wrapper::part(form) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  column-gap: var(--lumo-space-s);
+}
+.login-form vaadin-login-form-wrapper::part(form-title),
+.login-form vaadin-login-form-wrapper::part(error-message),
+.login-form vaadin-login-form-wrapper::part(footer),
+.login-form vaadin-login-form-wrapper > form { flex: 1 1 100%; }
+.login-form vaadin-button[slot='submit'],
+.login-form vaadin-button[slot='forgot-password'] {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: var(--lumo-space-l) 0 var(--lumo-space-s);
+}
+.login-form vaadin-button[slot='forgot-password'] {
+  --lumo-button-size: var(--lumo-size-m);
+  font-size: var(--lumo-font-size-m);
+  font-weight: 600;
+  background-color: var(--lumo-contrast-10pct);
+  color: var(--lumo-body-text-color);
+}
+
+/* ---------- profile ---------- */
+.profile-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--lumo-space-m);
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-m);
+  box-sizing: border-box;
+}
+.profile-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.profile-top h1 { margin: 0; font-size: var(--lumo-font-size-xl); letter-spacing: -0.02em; }
+.profile-top vaadin-button:last-child { justify-self: end; }
+.profile-top vaadin-button:first-child { justify-self: start; }
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+  background: var(--cf-panel);
+  border: 1px solid var(--cf-border);
+  border-radius: var(--lumo-border-radius-l);
+  padding: var(--lumo-space-m) var(--lumo-space-l);
+}
+.profile-card h2 { margin: 0 0 var(--lumo-space-s); font-size: var(--lumo-font-size-l); }
+.profile-card > vaadin-button { align-self: flex-start; margin-top: var(--lumo-space-s); }
+.profile-summary { flex-direction: row; align-items: center; gap: var(--lumo-space-m); }
+.profile-avatar {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--lumo-font-size-xxl);
+  font-weight: 700;
+  color: var(--lumo-primary-contrast-color);
+  background: var(--lumo-primary-color);
+}
+.profile-name { font-size: var(--lumo-font-size-xl); font-weight: 600; margin-right: var(--lumo-space-s); }
+.profile-role {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 0.1em 0.6em;
+  border-radius: var(--lumo-border-radius-s);
+  font-size: var(--lumo-font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--lumo-primary-text-color);
+  background: var(--lumo-primary-color-10pct);
+}
+.profile-since, .profile-note { color: var(--lumo-secondary-text-color); font-size: var(--lumo-font-size-s); }
+.profile-note { margin-top: var(--lumo-space-s); }
+.profile-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--lumo-space-m);
+  padding: var(--lumo-space-xs) 0;
+  border-bottom: 1px solid var(--cf-border);
+  overflow-wrap: anywhere;
+}
+.profile-label { color: var(--lumo-secondary-text-color); }

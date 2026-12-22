@@ -71,6 +71,8 @@ You can hold any base asset of a tracked `…EUR` pair. Anonymous visitors see a
 ### Users and sign-in
 
 - The live feed (`/`) is public, and signing in is optional. The header shows **Sign in** for visitors and the username plus **Sign out** for signed-in users. After sign-in (and sign-out) you land on the feed. New users register at `/register` with the `USER` role.
+- The sign-in page (`/login`) has **Log in** and **Register** side by side. Register opens `/register`.
+- Clicking your username in the header opens your **profile** (`/profile`, signed-in users only). It shows your account details (username, email, role, member since, number of portfolio assets) and lets you change your email or password. Both changes require your current password. Usernames can't be changed, because the sign-in token is tied to them. A password change doesn't sign out your other devices: tokens already issued stay valid until they expire.
 - Passwords are stored as BCrypt hashes in the `app_user` table.
 - At startup an `ADMIN` account is created if it doesn't exist yet: `admin` / `admin@mail.com` / `password`, overridable with `ADMIN_USERNAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. An existing account is never changed, so a password you set later is kept. **Set `ADMIN_PASSWORD` on any public deployment.**
 - Sign-in is stateless: Spring Security plus Vaadin issue a signed JWT (HS256) in a pair of cookies, valid for **7 days** (`SecurityConfig.TOKEN_VALIDITY`). Logins survive restarts and redeploys.

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.cryptolabs.feed.user.UserService.AccountException;
 import com.cryptolabs.feed.user.UserService.RegistrationException;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -92,5 +93,60 @@ class UserServiceTest {
     void unknownUserFails() {
         when(repo.findByUsernameIgnoreCase("ghost")).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.loadUserByUsername("ghost")).isInstanceOf(UsernameNotFoundException.class);
+    }
+
+    private User storedUser(String password) {
+        User user = new User("erin", "erin@b.co", encoder.encode(password));
+        when(repo.findByUsernameIgnoreCase("erin")).thenReturn(Optional.of(user));
+        return user;
+    }
+
+    @Test
+    void changeEmailNeedsCurrentPasswordAndNormalises() {
+        User user = storedUser("old password");
+
+        assertThatThrownBy(() -> service.changeEmail("erin", "wrong", "new@b.co"))
+                .isInstanceOf(AccountException.class).hasMessageContaining("current password");
+        assertThat(user.getEmail()).isEqualTo("erin@b.co");
+
+        service.changeEmail("erin", "old password", "  New@B.co ");
+        assertThat(user.getEmail()).isEqualTo("new@b.co");
+    }
+
+    @Test
+    void changeEmailRejectsInvalidSameAndTaken() {
+        storedUser("old password");
+        when(repo.existsByEmailIgnoreCase("taken@b.co")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.changeEmail("erin", "old password", "nope"))
+                .isInstanceOf(AccountException.class).hasMessageContaining("valid email");
+        assertThatThrownBy(() -> service.changeEmail("erin", "old password", "ERIN@b.co"))
+                .isInstanceOf(AccountException.class).hasMessageContaining("already your email");
+        assertThatThrownBy(() -> service.changeEmail("erin", "old password", "taken@b.co"))
+                .isInstanceOf(AccountException.class).hasMessageContaining("already exists");
+        verify(repo, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void changePasswordChecksCurrentAndRules() {
+        User user = storedUser("old password");
+
+        assertThatThrownBy(() -> service.changePassword("erin", "wrong", "new password"))
+                .isInstanceOf(AccountException.class).hasMessageContaining("current password");
+        assertThatThrownBy(() -> service.changePassword("erin", "old password", "short"))
+                .isInstanceOf(AccountException.class).hasMessageContaining("at least 8");
+        assertThatThrownBy(() -> service.changePassword("erin", "old password", "old password"))
+                .isInstanceOf(AccountException.class).hasMessageContaining("different");
+        verify(repo, never()).saveAndFlush(any());
+
+        service.changePassword("erin", "old password", "new password");
+        assertThat(encoder.matches("new password", user.getPasswordHash())).isTrue();
+        assertThat(encoder.matches("old password", user.getPasswordHash())).isFalse();
+    }
+
+    @Test
+    void profileOfUnknownUserFails() {
+        when(repo.findByUsernameIgnoreCase("ghost")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.profile("ghost")).isInstanceOf(AccountException.class);
     }
 }

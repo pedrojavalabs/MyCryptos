@@ -140,8 +140,11 @@ public class DashboardView extends Div {
         Div account = new Div();
         account.addClassName("account");
         auth.getPrincipalName().ifPresentOrElse(name -> {
-            Span user = new Span(VaadinIcon.USER.create(), new Span(name));
+            Button user = new Button(name, VaadinIcon.USER.create(),
+                    e -> e.getSource().getUI().ifPresent(ui -> ui.navigate(ProfileView.class)));
+            user.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
             user.addClassName("user-name");
+            user.setTooltipText("Your profile");
             Button logout = new Button("Sign out", VaadinIcon.SIGN_OUT.create(), e -> auth.logout());
             logout.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
             account.add(user, logout);

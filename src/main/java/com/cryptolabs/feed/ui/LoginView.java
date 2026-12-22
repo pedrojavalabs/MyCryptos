@@ -28,13 +28,17 @@ public class LoginView extends Div implements BeforeEnterObserver {
         i18n.getForm().setTitle("Sign in");
         i18n.getErrorMessage().setTitle("Wrong username or password");
         i18n.getErrorMessage().setMessage("Check your details and try again.");
+        // The form's second button (normally "Forgot password") is used as Register; styles.css
+        // places it beside "Log in".
+        i18n.getForm().setForgotPassword("Register");
         form.setI18n(i18n);
         form.setAction("login"); // handled by Spring Security
-        form.setForgotPasswordButtonVisible(false);
+        form.setForgotPasswordButtonVisible(true);
+        form.addForgotPasswordListener(e -> getUI().ifPresent(ui -> ui.navigate(RegisterView.class)));
+        form.addClassName("login-form");
 
-        Anchor register = new Anchor("register", "Create an account");
         Anchor back = new Anchor("", "Back to the live feed");
-        Div links = new Div(register, back);
+        Div links = new Div(back);
         links.addClassName("auth-links");
         Div card = new Div(new H1("My Cryptos"), form, links);
         card.addClassName("auth-card");
